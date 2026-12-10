@@ -1,4 +1,5 @@
-import { Github, Linkedin, Mail, MapPin } from 'lucide-react';
+import { Mail, MapPin } from 'lucide-react';
+import { Github, Linkedin } from '~/components/custom/brand-icons';
 import { CardHeader } from '~/components/ui/card';
 export const ContactSection: React.FC = () => (
   <CardHeader className="flex items-start justify-between bg-gray-800 p-6 text-white dark:bg-gray-700">
