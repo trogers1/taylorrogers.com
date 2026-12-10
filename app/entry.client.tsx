@@ -2,7 +2,6 @@ import { startTransition, StrictMode, useEffect } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { HydratedRouter } from 'react-router/dom';
 import posthog from 'posthog-js';
-import './app.css';
 
 function PosthogInit() {
   useEffect(() => {

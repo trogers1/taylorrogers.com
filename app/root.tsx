@@ -1,5 +1,6 @@
 import {
   isRouteErrorResponse,
+  Link,
   Links,
   Meta,
   Outlet,
@@ -9,7 +10,7 @@ import {
 
 import type { Route } from './+types/root';
 import stylesheet from './app.css?url';
-import posthog from 'posthog-js';
+import { paths, site } from './site';
 
 export const links: Route.LinksFunction = () => [
   { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
@@ -20,7 +21,7 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: 'stylesheet',
-    href: 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap',
+    href: 'https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&display=swap',
   },
   { rel: 'stylesheet', href: stylesheet },
 ];
@@ -48,27 +49,24 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = 'Oops!';
-  let details = 'An unexpected error occurred.';
-  let stack: string | undefined;
-
-  if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? '404' : 'Error';
-    details =
-      error.status === 404
-        ? 'The requested page could not be found.'
-        : error.statusText || details;
-  } else if (import.meta.env.DEV && error && error instanceof Error) {
-    details = error.message;
-    stack = error.stack;
-  }
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
+  const heading = notFound ? 'Page not found' : 'Something went wrong';
+  const details = notFound
+    ? 'There’s nothing at this address.'
+    : 'This page couldn’t be loaded. Try again in a few minutes.';
+  const stack =
+    import.meta.env.DEV && error instanceof Error ? error.stack : undefined;
 
   return (
-    <main className="container mx-auto p-4 pt-16">
-      <h1>{message}</h1>
-      <p>{details}</p>
+    <main className="mx-auto max-w-2xl px-6 py-24 text-center">
+      <p className="text-sm smallcaps text-ink-muted">{site.name}</p>
+      <h1 className="mt-2 text-4xl font-medium">{heading}</h1>
+      <p className="mt-4 text-lg text-ink-soft italic">{details}</p>
+      <p className="mt-8 smallcaps">
+        <Link to={paths.home}>Front page →</Link>
+      </p>
       {stack && (
-        <pre className="w-full overflow-x-auto p-4">
+        <pre className="mt-10 overflow-x-auto border border-rule p-4 text-left text-xs">
           <code>{stack}</code>
         </pre>
       )}
