@@ -1,9 +1,5 @@
 export type SkillTag =
-  | 'Hard Skill'
-  | 'Frontend'
-  | 'Backend'
-  | 'Soft Skill'
-  | 'Leadership';
+  'Hard Skill' | 'Frontend' | 'Backend' | 'Soft Skill' | 'Leadership';
 export const allTags: SkillTag[] = [
   'Leadership',
   'Backend',

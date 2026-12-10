@@ -55,10 +55,15 @@ body {
   }
 }
 
-
 @layer base {
   html {
-    font-family: Georgia, Cambria, Times New Roman, Times, serif, system-ui;
+    font-family:
+      Georgia,
+      Cambria,
+      Times New Roman,
+      Times,
+      serif,
+      system-ui;
   }
 }
 

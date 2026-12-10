@@ -10,9 +10,7 @@ export default function Navbar() {
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('tr-theme') as
-      | 'light'
-      | 'dark'
-      | null;
+      'light' | 'dark' | null;
     if (savedTheme) {
       setTheme(savedTheme);
     } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {

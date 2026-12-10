@@ -6,7 +6,7 @@ import { Resume } from './resume/Resume';
 export function AboutPage() {
   return (
     <div className="min-h-screen">
-      <div className="bg-gray-100 px-4 py-12 text-gray-900 transition-colors duration-200 dark:bg-gray-900 dark:text-gray-100 sm:px-6 lg:px-8">
+      <div className="bg-gray-100 px-4 py-12 text-gray-900 transition-colors duration-200 sm:px-6 lg:px-8 dark:bg-gray-900 dark:text-gray-100">
         <div className="mb-12 flex flex-col items-center">
           <ProfileImages />
           <h1 className="mb-2 text-3xl font-bold">Taylor Rogers</h1>

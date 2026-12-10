@@ -36,7 +36,7 @@ export function SkillGraph() {
           .sort((a, b) => b.level - a.level)
           .map((skill) => (
             <div key={skill.name} className="flex items-center">
-              <span className="mr-4 min-w-28 max-w-28 text-right">
+              <span className="mr-4 max-w-28 min-w-28 text-right">
                 {skill.name}
               </span>
               <div className="h-4 w-full rounded-full bg-gray-200 dark:bg-gray-700">

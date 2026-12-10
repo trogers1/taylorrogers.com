@@ -9,7 +9,7 @@ export const ProfileImages: React.FC = () => (
       height={200}
       className="rounded-full"
     />
-    <div className="absolute bottom-0 right-0 overflow-hidden rounded-full border-4 border-white">
+    <div className="absolute right-0 bottom-0 overflow-hidden rounded-full border-4 border-white">
       <a href="https://github.com/trogers1">
         <img
           src={picard}

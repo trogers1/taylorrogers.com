@@ -1,6 +1,6 @@
 # Welcome to the code for TaylorRogers.com!
 
-This is the repository that supports [Taylor's website](https://www.taylorrogers.com). 
+This is the repository that supports [Taylor's website](https://www.taylorrogers.com).
 It was bootstrapped with [React-Router's](https://reactrouter.com/start/framework/installation#installation)
 vercel [template](https://github.com/remix-run/react-router-templates/blob/main/README.md) (at react-router v7.1.1).
 
@@ -39,7 +39,6 @@ Just use the Vercel auto-deployment with Vite configuration 😉.
 ## Styling
 
 This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
-
 
 ## Todo
 
