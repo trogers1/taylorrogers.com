@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Broadsheet: newsprint by day, a warm "night edition" when the system is dark. */
+/* Broadsheet: newsprint, light for every reader. */
 @theme {
   --font-serif: 'Newsreader', Georgia, Cambria, 'Times New Roman', Times, serif;
 
@@ -13,18 +13,6 @@
   --color-accent: #9a3b1e;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-paper: #15130f;
-    --color-wash: #221e18;
-    --color-ink: #ede6d8;
-    --color-ink-soft: #c8bfae;
-    --color-ink-muted: #a39a88;
-    --color-rule: #3a342a;
-    --color-accent: #e0a458;
-  }
-}
-
 @utility smallcaps {
   font-variant-caps: small-caps;
   letter-spacing: 0.08em;
@@ -32,7 +20,7 @@
 
 @layer base {
   html {
-    color-scheme: light dark;
+    color-scheme: light;
     @apply bg-paper font-serif text-ink antialiased;
   }
 
