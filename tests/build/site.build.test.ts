@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   feedUrl,
+  getPublication,
   publications,
   type Publication,
   type PublicationKey,
@@ -22,11 +23,19 @@ const realFetch = globalThis.fetch;
 const fixtureXml = new Map<PublicationKey, string>();
 let replies = new Map<string, FeedReply>();
 
+function fixture({ publication }: { publication: Publication }) {
+  const xml = fixtureXml.get(publication.key);
+  if (xml === undefined) {
+    throw new Error(`No fixture loaded for ${publication.key}`);
+  }
+  return xml;
+}
+
 function fixtureReplies(): Map<string, FeedReply> {
   return new Map(
     publications.map((publication) => [
       feedUrl({ publication }),
-      { status: 200, body: fixtureXml.get(publication.key) ?? '' },
+      { status: 200, body: fixture({ publication }) },
     ]),
   );
 }
@@ -42,17 +51,8 @@ function replyWith({
 }
 
 function fixturePosts({ publication }: { publication: Publication }) {
-  const xml = fixtureXml.get(publication.key);
-  if (xml === undefined) {
-    throw new Error(`No fixture loaded for ${publication.key}`);
-  }
-  return parseSubstackFeed({ xml, publication }).posts;
-}
-
-function publicationFor({ key }: { key: PublicationKey }) {
-  const publication = publications.find((p) => p.key === key);
-  if (!publication) throw new Error(`Unknown publication ${key}`);
-  return publication;
+  return parseSubstackFeed({ xml: fixture({ publication }), publication })
+    .posts;
 }
 
 let server: Awaited<ReturnType<typeof startBuiltServer>> | undefined;
@@ -102,7 +102,7 @@ describe('with every feed answering', () => {
 
   it('leads the front page with the newest Performatively Human essay', async () => {
     const [lead] = fixturePosts({
-      publication: publicationFor({ key: 'performativelyhuman' }),
+      publication: getPublication({ key: 'performativelyhuman' }),
     });
 
     const response = await realFetch(`${origin()}/`);
@@ -120,8 +120,11 @@ describe('with every feed answering', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toContain('s-maxage=3600');
     const html = await response.text();
-    for (const key of ['performativelyhuman', 'dogearedpoetry'] as const) {
-      for (const post of fixturePosts({ publication: publicationFor({ key }) })) {
+    const archived = publications.filter(
+      (p) => p.section === 'essays' || p.section === 'verse',
+    );
+    for (const publication of archived) {
+      for (const post of fixturePosts({ publication })) {
         expect(html).toContain(post.url);
       }
     }
@@ -144,7 +147,7 @@ describe('when a feed fails', () => {
     '%s fails without being cached',
     async (path) => {
       replyWith({
-        publication: publicationFor({ key: 'dogearedpoetry' }),
+        publication: getPublication({ key: 'dogearedpoetry' }),
         reply: { status: 503, body: 'Service Unavailable' },
       });
 
@@ -164,7 +167,7 @@ describe('when the newest essay has no text paragraphs', () => {
   });
 
   it('runs the headline and a link without an excerpt', async () => {
-    const publication = publicationFor({ key: 'performativelyhuman' });
+    const publication = getPublication({ key: 'performativelyhuman' });
     replyWith({
       publication,
       reply: {

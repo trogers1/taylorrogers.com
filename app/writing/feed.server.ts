@@ -258,11 +258,14 @@ async function fetchFeed({
 }): Promise<Feed> {
   const url = feedUrl({ publication });
   let response: Response;
+  let xml: string;
   try {
     response = await fetch(url, {
       headers: { accept: 'application/rss+xml, application/xml' },
       signal: AbortSignal.timeout(feedTimeoutMs),
     });
+    // The timeout covers reading the body too.
+    xml = await response.text();
   } catch (error) {
     if (error instanceof DOMException && error.name === 'TimeoutError') {
       throw new FeedError({
@@ -281,7 +284,7 @@ async function fetchFeed({
       problem: `responded ${response.status} ${response.statusText}`,
     });
   }
-  return parseSubstackFeed({ xml: await response.text(), publication });
+  return parseSubstackFeed({ xml, publication });
 }
 
 // Every configured publication's posts, newest first.

@@ -37,7 +37,10 @@ describe('production build', () => {
 
   it('leads the front page with the newest essay', async () => {
     const writing = await loadWriting();
-    const [newestEssay] = postsInSection({ writing, section: 'essays' });
+    const [newestEssay] = findFeed({
+      writing,
+      publication: 'performativelyhuman',
+    }).posts;
 
     const response = await fetch(`${origin()}/`);
 
