@@ -44,15 +44,7 @@ export default function About() {
           sometimes be found in the great outdoors, whenever he can find the
           time.
         </p>
-        <p>
-          Professionally, Taylor is a {headline.title}. {headline.summary}{' '}
-          Lately, he builds AI products: he helped take Lightcast’s MCP server
-          from proof of concept to a production enterprise product. He’s
-          passionate about creative problem-solving, business-focused
-          engineering, and fostering a supportive, inclusive environment where
-          excellence is the norm. He has also been a professional adventure
-          sportsman.
-        </p>
+        <p>Professionally, Taylor is a {headline.title}.</p>
       </div>
       <p className="mt-8 text-center smallcaps">
         <ResumeLink className="text-accent" />
