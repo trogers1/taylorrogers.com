@@ -1,5 +1,13 @@
 import { readFile } from 'node:fs/promises';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import {
   feedUrl,
   getPublication,
@@ -7,7 +15,11 @@ import {
   type Publication,
   type PublicationKey,
 } from '~/site';
-import { parseSubstackFeed } from '~/writing/feed.server';
+import {
+  feedAlertTag,
+  feedReuseMs,
+  parseSubstackFeed,
+} from '~/writing/feed.server';
 import { startBuiltServer } from '../support/builtServer';
 
 // Runs the production build (`npm run test:build` builds it first) through its
@@ -15,7 +27,9 @@ import { startBuiltServer } from '../support/builtServer';
 // requests for the three feed URLs are answered from the captured fixtures in
 // tests/fixtures, or with a failure a test chooses. That proves how the site
 // renders and caches those feeds, not that the real feeds still look like this;
-// `npm run test:live` checks that.
+// `npm run test:live` checks that. The clock is the other thing controlled:
+// after each test it moves past feedReuseMs, so every test fetches the feeds
+// afresh instead of reusing the server's recently fetched copies.
 
 type FeedReply = { status: number; body: string };
 
@@ -83,15 +97,22 @@ beforeAll(async () => {
     }
     return realFetch(input, init);
   };
+  vi.useFakeTimers({ toFake: ['Date'] });
   server = await startBuiltServer();
 });
 
+function passFeedReuseWindow() {
+  vi.setSystemTime(Date.now() + feedReuseMs);
+}
+
 afterEach(() => {
   replies = fixtureReplies();
+  passFeedReuseWindow();
 });
 
 afterAll(async () => {
   globalThis.fetch = realFetch;
+  vi.useRealTimers();
   await server?.close();
 });
 
@@ -182,5 +203,59 @@ describe('when the newest essay has no text paragraphs', () => {
     const html = await response.text();
     expect(html).toContain('A photo essay');
     expect(html).toContain('Continue reading on Substack');
+  });
+});
+
+describe('when the software feed fails', () => {
+  beforeAll(() => {
+    replies = fixtureReplies();
+  });
+
+  it('leaves it off the front page and logs a feed alert', async () => {
+    const publication = getPublication({ key: 'adevexperience' });
+    const [softwarePost] = fixturePosts({ publication });
+    replyWith({
+      publication,
+      reply: { status: 503, body: 'Service Unavailable' },
+    });
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+
+    try {
+      const response = await realFetch(`${origin()}/`);
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toContain('s-maxage=300');
+      const html = await response.text();
+      expect(html).not.toContain(softwarePost.url);
+      expect(html).not.toContain('Elsewhere:');
+      expect(html).toContain('Work and resume');
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.stringContaining(`${feedAlertTag} ${publication.name}`),
+        expect.anything(),
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+});
+
+describe('a recently fetched feed', () => {
+  beforeAll(() => {
+    replies = fixtureReplies();
+  });
+
+  it('is reused until feedReuseMs has passed', async () => {
+    expect((await realFetch(`${origin()}/`)).status).toBe(200);
+    replyWith({
+      publication: getPublication({ key: 'dogearedpoetry' }),
+      reply: { status: 503, body: 'Service Unavailable' },
+    });
+
+    expect((await realFetch(`${origin()}/`)).status).toBe(200);
+
+    passFeedReuseWindow();
+    expect((await realFetch(`${origin()}/`)).status).toBe(500);
   });
 });

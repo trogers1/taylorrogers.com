@@ -31,6 +31,9 @@ type PublicationConfig = {
   name: string;
   section: Section;
   url: `https://${string}.substack.com`;
+  // What a page does when this feed can't be loaded: fail with an error page,
+  // or leave the publication off the page and log a feed alert.
+  ifUnavailable: 'fail' | 'omit';
 };
 
 export const publications = [
@@ -39,18 +42,22 @@ export const publications = [
     name: 'Performatively Human',
     section: 'essays',
     url: 'https://performativelyhuman.substack.com',
+    ifUnavailable: 'fail',
   },
   {
     key: 'dogearedpoetry',
     name: 'Dog-Eared Poetry',
     section: 'verse',
     url: 'https://dogearedpoetry.substack.com',
+    ifUnavailable: 'fail',
   },
   {
     key: 'adevexperience',
     name: 'A Developer Experience',
     section: 'software',
     url: 'https://adevexperience.substack.com',
+    // Only in the front page's "Elsewhere" strip, which can go without it.
+    ifUnavailable: 'omit',
   },
 ] as const satisfies readonly PublicationConfig[];
 

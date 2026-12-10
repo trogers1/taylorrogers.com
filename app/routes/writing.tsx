@@ -51,7 +51,7 @@ export async function loader() {
       verse: summaries({ writing, section: 'verse' }),
       software: summaries({ writing, section: 'software' }),
     },
-    { headers: writingCacheHeaders },
+    { headers: writingCacheHeaders({ writing }) },
   );
 }
 

@@ -2,6 +2,7 @@ import { createRequestHandler } from '@react-router/express';
 import express from 'express';
 
 const app = express();
+app.disable('x-powered-by');
 
 app.use(
   createRequestHandler({

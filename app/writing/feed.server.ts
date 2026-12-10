@@ -39,6 +39,8 @@ export function summarize({ post }: { post: Post }): PostSummary {
 export type Writing = {
   feeds: Feed[];
   posts: Post[];
+  // Publications left off because their feed failed (see ifUnavailable).
+  omitted: Publication[];
 };
 
 export class FeedError extends Error {
@@ -59,6 +61,14 @@ export const excerptWordTarget = 70;
 // A feed that hasn't answered by now fails the page rather than holding the
 // request open until the platform times it out.
 const feedTimeoutMs = 8000;
+
+// A server instance reuses a feed it fetched this recently. The CDN cache in
+// front usually answers first; this covers requests it can't (a new query
+// string each time), so they can't make every request a Substack fetch.
+export const feedReuseMs = 5 * 60 * 1000;
+
+// Logged when a page goes out without a publication, for log alerts to match.
+export const feedAlertTag = '[feed-alert]';
 
 // Classes Substack puts on the paragraphs of its own widgets (the "Subscribe
 // now" button and the "Thanks for reading…" box), which aren't the author's prose.
@@ -287,14 +297,53 @@ async function fetchFeed({
   return parseSubstackFeed({ xml, publication });
 }
 
-// Every configured publication's posts, newest first.
+const recentFeeds = new Map<
+  PublicationKey,
+  { feed: Feed; fetchedAt: number }
+>();
+
+// Failures aren't kept, so the next request tries the feed again.
+async function recentFeed({
+  publication,
+}: {
+  publication: Publication;
+}): Promise<Feed> {
+  const recent = recentFeeds.get(publication.key);
+  if (recent && Date.now() - recent.fetchedAt < feedReuseMs) {
+    return recent.feed;
+  }
+  const feed = await fetchFeed({ publication });
+  recentFeeds.set(publication.key, { feed, fetchedAt: Date.now() });
+  return feed;
+}
+
+// Every configured publication's posts, newest first. A failed feed fails the
+// load unless its publication is configured to be omitted instead.
 export async function loadWriting(): Promise<Writing> {
-  const feeds = await Promise.all(
-    publications.map((publication) => fetchFeed({ publication })),
+  const results = await Promise.allSettled(
+    publications.map((publication) => recentFeed({ publication })),
   );
+  const feeds: Feed[] = [];
+  const omitted: Publication[] = [];
+  results.forEach((result, index) => {
+    const publication = publications[index];
+    if (result.status === 'fulfilled') {
+      feeds.push(result.value);
+      return;
+    }
+    if (publication.ifUnavailable === 'fail') {
+      throw result.reason;
+    }
+    console.error(
+      `${feedAlertTag} ${publication.name} left off the page:`,
+      result.reason,
+    );
+    omitted.push(publication);
+  });
   return {
     feeds,
     posts: newestFirst({ posts: feeds.flatMap((feed) => feed.posts) }),
+    omitted,
   };
 }
 
@@ -325,8 +374,13 @@ export function postsInSection({
 // Cache pages built from the feeds at the CDN for an hour, so a new post
 // appears within the hour without a rebuild.
 // Loaders attach these to successful results only, so a failed load is never
-// cached.
-export const writingCacheHeaders = {
-  'Cache-Control':
-    'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
-};
+// cached. A page missing a publication is cached briefly, so it recovers soon
+// after the feed does.
+export function writingCacheHeaders({ writing }: { writing: Writing }) {
+  return {
+    'Cache-Control':
+      writing.omitted.length === 0
+        ? 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'
+        : 'public, max-age=0, s-maxage=300',
+  };
+}

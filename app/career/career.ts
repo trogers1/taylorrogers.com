@@ -40,10 +40,10 @@ export const roles = [
       'Led an AI-agent-assisted rewrite of the Go proof of concept into TypeScript, designing JSON-schema-first tools, OpenAPI type generation and a generic tool architecture.',
       'Built and ran the infrastructure: Terraform, AWS ECS autoscaling, caching and Postgres.',
       'Designed and shipped identity and access: Auth0 organizations and roles, OAuth, API keys, usage quotas and metering, and an admin dashboard.',
-      'Built the quality systems: behavioral and end-to-end tests, evals in CI and 91% test coverage. In production: about 114,000 tool calls in 90 days, 98.9% success for human callers and about 20 ms median overhead.',
+      'Built the quality systems: behavioral and end-to-end tests, evals in CI and 91% test coverage. In production: 98.9% success for human callers and about 20 ms median overhead.',
       "Wrote 44% of the project's merged feature merge requests, more than anyone else on the team.",
       'MCP powers Lightcast\'s public whitepaper, "When AI Meets Lightcast Data": connecting AI models to it improved 87% of answers and raised answer quality from 57 to 82 out of 100.',
-      'In 2025, technical lead on Talent Transform, an enterprise SaaS platform integrating Lightcast data with HRIS systems like Workday: built Company Datastore v2 and a recommendations engine, moved services to Docker on ECS/Fargate and led the migration to GitHub.',
+      'In 2025, technical lead on Talent Transform, an enterprise SaaS platform integrating Lightcast data with HRIS systems like Workday: rebuilt its company data service and built a recommendations engine, moved services to Docker on ECS/Fargate and led the migration to GitHub.',
     ],
   },
   {

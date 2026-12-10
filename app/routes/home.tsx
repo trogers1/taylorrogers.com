@@ -58,7 +58,7 @@ export async function loader() {
       ),
       leadFeed: { title: leadFeed.title, description: leadFeed.description },
     },
-    { headers: writingCacheHeaders },
+    { headers: writingCacheHeaders({ writing }) },
   );
 }
 
