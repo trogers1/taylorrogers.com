@@ -1,6 +1,6 @@
 import type { Route } from './+types/resume';
 import { education, headline, roles, skills } from '~/career/career';
-import { pageMeta, site } from '~/site';
+import { displayUrl, pageMeta, site } from '~/site';
 import { SectionHeading } from '~/writing/components';
 
 export function meta({}: Route.MetaArgs) {
@@ -12,8 +12,8 @@ export function meta({}: Route.MetaArgs) {
 
 const contactLinks = [
   { label: site.email, href: `mailto:${site.email}` },
-  { label: 'github.com/trogers1', href: site.github },
-  { label: 'linkedin.com/in/taylor-r-rogers', href: site.linkedin },
+  { label: displayUrl({ url: site.github }), href: site.github },
+  { label: displayUrl({ url: site.linkedin }), href: site.linkedin },
 ] as const;
 
 export default function Resume() {

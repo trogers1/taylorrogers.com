@@ -1,8 +1,8 @@
-import { Link } from 'react-router';
 import type { Route } from './+types/about';
 import { headline } from '~/career/career';
 import profile from '~/images/profile.jpg';
 import { getPublication, pageMeta, site } from '~/site';
+import { ResumeLink } from '~/writing/components';
 
 const essays = getPublication({ key: 'performativelyhuman' });
 const verse = getPublication({ key: 'dogearedpoetry' });
@@ -22,7 +22,7 @@ export default function About() {
       <figure className="mx-auto mt-6 w-48">
         <img
           src={profile}
-          alt="Taylor Rogers"
+          alt={site.name}
           width={192}
           height={192}
           className="aspect-square w-full border border-rule object-cover"
@@ -45,8 +45,7 @@ export default function About() {
           time.
         </p>
         <p>
-          Professionally, Taylor is a {headline.title} with ten years of
-          experience, including three as an Engineering Manager and Tech Lead.
+          Professionally, Taylor is a {headline.title}. {headline.summary}{' '}
           Lately, he builds AI products: he helped take Lightcast’s MCP server
           from proof of concept to a production enterprise product. He’s
           passionate about creative problem-solving, business-focused
@@ -56,9 +55,7 @@ export default function About() {
         </p>
       </div>
       <p className="mt-8 text-center smallcaps">
-        <Link to="/resume" className="text-accent">
-          Work and resume →
-        </Link>
+        <ResumeLink className="text-accent" />
       </p>
     </article>
   );

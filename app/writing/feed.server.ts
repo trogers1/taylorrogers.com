@@ -27,6 +27,15 @@ export type Feed = {
   posts: Post[];
 };
 
+// What a list of posts needs: everything but the excerpt, which only the
+// front page's lead story shows.
+export type PostSummary = Omit<Post, 'excerpt'>;
+
+export function summarize({ post }: { post: Post }): PostSummary {
+  const { excerpt: _excerpt, ...summary } = post;
+  return summary;
+}
+
 export type Writing = {
   feeds: Feed[];
   posts: Post[];
@@ -45,7 +54,11 @@ export class FeedError extends Error {
   }
 }
 
-const excerptWordTarget = 70;
+export const excerptWordTarget = 70;
+
+// A feed that hasn't answered by now fails the page rather than holding the
+// request open until the platform times it out.
+const feedTimeoutMs = 8000;
 
 // Classes Substack puts on the paragraphs of its own widgets (the "Subscribe
 // now" button and the "Thanks for reading…" box), which aren't the author's prose.
@@ -56,6 +69,8 @@ const parser = new XMLParser({
   attributeNamePrefix: '@_',
   parseTagValue: false,
   trimValues: true,
+  // decodeHTML in requireText is the one place entities are decoded.
+  processEntities: false,
   isArray: (name) => name === 'item',
 });
 
@@ -94,9 +109,9 @@ function optionalText({
 }
 
 function htmlToText({ html }: { html: string }) {
-  return decodeHTML(html.replace(/<[^>]+>/g, ''))
-    .replace(/\s+/g, ' ')
-    .trim();
+  // A line break separates words (verse uses them); other tags are inline.
+  const text = html.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '');
+  return decodeHTML(text).replace(/\s+/g, ' ').trim();
 }
 
 // The opening paragraphs of a post, enough to run as a front-page excerpt.
@@ -119,6 +134,14 @@ function excerptFrom({ html }: { html: string }) {
     }
   }
   return paragraphs;
+}
+
+function newestFirst<T extends { publishedAt: string }>({
+  posts,
+}: {
+  posts: T[];
+}): T[] {
+  return [...posts].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -206,10 +229,11 @@ export function parseSubstackFeed({
     throw new FeedError({ publication, problem: 'has malformed <item>s' });
   }
 
-  const posts = items
-    .map((item: unknown) => parsePost({ item, publication }))
-    .filter((post) => !excludedPostSlugs.includes(post.slug))
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  const posts = newestFirst({
+    posts: items
+      .map((item: unknown) => parsePost({ item, publication }))
+      .filter((post) => !excludedPostSlugs.includes(post.slug)),
+  });
 
   return {
     publication: publication.key,
@@ -233,9 +257,24 @@ async function fetchFeed({
   publication: Publication;
 }): Promise<Feed> {
   const url = feedUrl({ publication });
-  const response = await fetch(url, {
-    headers: { accept: 'application/rss+xml, application/xml' },
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: { accept: 'application/rss+xml, application/xml' },
+      signal: AbortSignal.timeout(feedTimeoutMs),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      throw new FeedError({
+        publication,
+        problem: `did not respond within ${feedTimeoutMs} ms`,
+      });
+    }
+    throw new FeedError({
+      publication,
+      problem: `could not be fetched (${error instanceof Error ? error.message : String(error)})`,
+    });
+  }
   if (!response.ok) {
     throw new FeedError({
       publication,
@@ -252,9 +291,7 @@ export async function loadWriting(): Promise<Writing> {
   );
   return {
     feeds,
-    posts: feeds
-      .flatMap((feed) => feed.posts)
-      .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)),
+    posts: newestFirst({ posts: feeds.flatMap((feed) => feed.posts) }),
   };
 }
 
@@ -284,6 +321,8 @@ export function postsInSection({
 
 // Cache pages built from the feeds at the CDN for an hour, so a new post
 // appears within the hour without a rebuild.
+// Loaders attach these to successful results only, so a failed load is never
+// cached.
 export const writingCacheHeaders = {
   'Cache-Control':
     'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',

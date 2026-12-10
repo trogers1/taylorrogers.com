@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { navigation, publications, site } from '~/site';
+import { navigation, paths, publications, site } from '~/site';
 
 function Navigation({ className }: { className: string }) {
   return (
@@ -8,7 +8,7 @@ function Navigation({ className }: { className: string }) {
         <NavLink
           key={item.label}
           to={item.to}
-          end={item.to === '/'}
+          end={item.to === paths.home}
           className={({ isActive }) =>
             isActive
               ? 'text-accent underline decoration-1 underline-offset-4'
@@ -31,7 +31,7 @@ function Masthead({ full }: { full: boolean }) {
           {site.location} · {site.tagline}
         </p>
         <Link
-          to="/"
+          to={paths.home}
           className="mt-2 block text-5xl font-medium tracking-tight no-underline hover:text-ink sm:text-6xl"
         >
           {site.name}
@@ -45,7 +45,7 @@ function Masthead({ full }: { full: boolean }) {
     <header className="mx-auto max-w-5xl px-6 pt-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b-[3px] border-double border-ink pb-3">
         <Link
-          to="/"
+          to={paths.home}
           className="text-2xl font-medium no-underline hover:text-ink"
         >
           {site.name}
@@ -81,7 +81,7 @@ export default function SiteLayout() {
   const { pathname } = useLocation();
   return (
     <>
-      <Masthead full={pathname === '/'} />
+      <Masthead full={pathname === paths.home} />
       <main className="mx-auto max-w-5xl px-6">
         <Outlet />
       </main>

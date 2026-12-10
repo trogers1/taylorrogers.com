@@ -10,6 +10,7 @@ import {
 
 import type { Route } from './+types/root';
 import stylesheet from './app.css?url';
+import { paths, site } from './site';
 
 export const links: Route.LinksFunction = () => [
   { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
@@ -58,11 +59,11 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-24 text-center">
-      <p className="text-sm smallcaps text-ink-muted">Taylor Rogers</p>
+      <p className="text-sm smallcaps text-ink-muted">{site.name}</p>
       <h1 className="mt-2 text-4xl font-medium">{heading}</h1>
       <p className="mt-4 text-lg text-ink-soft italic">{details}</p>
       <p className="mt-8 smallcaps">
-        <Link to="/">Front page →</Link>
+        <Link to={paths.home}>Front page →</Link>
       </p>
       {stack && (
         <pre className="mt-10 overflow-x-auto border border-rule p-4 text-left text-xs">

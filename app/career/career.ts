@@ -20,6 +20,8 @@ export type Education = {
 
 export const headline = {
   title: 'Staff Software Engineer',
+  // Resume style (abbreviated state, work arrangement); site.location is the
+  // masthead's dateline form of the same city.
   location: 'Oakland, CA · Remote',
   statement: 'Builds AI products that hold up in production',
   summary:
@@ -122,6 +124,11 @@ export const education = [
   },
 ] as const satisfies readonly Education[];
 
+export type SkillGroup = {
+  group: string;
+  items: readonly string[];
+};
+
 export const skills = [
   {
     group: 'AI',
@@ -160,4 +167,4 @@ export const skills = [
       'Public speaking',
     ],
   },
-] as const;
+] as const satisfies readonly SkillGroup[];

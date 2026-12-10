@@ -32,6 +32,12 @@ Create a production build:
 npm run build
 ```
 
+## Testing
+
+- `npm test`: fast unit tests (feed parsing, against captured feeds in `tests/fixtures`).
+- `npm run test:build`: builds the site and runs its pages with Substack answered from the fixtures. Run before pushing.
+- `npm run test:live`: builds the site and checks it against the real Substack feeds (needs network).
+
 ## Deployment
 
 Just use the Vercel auto-deployment with Vite configuration 😉.

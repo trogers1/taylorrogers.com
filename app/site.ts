@@ -13,6 +13,19 @@ export const site = {
 export const sections = ['essays', 'verse', 'software'] as const;
 export type Section = (typeof sections)[number];
 
+export const sectionLabels = {
+  essays: 'Essays',
+  verse: 'Verse',
+  software: 'Software',
+} as const satisfies Record<Section, string>;
+
+export const paths = {
+  home: '/',
+  writing: '/writing',
+  about: '/about',
+  resume: '/resume',
+} as const;
+
 type PublicationConfig = {
   key: string;
   name: string;
@@ -47,7 +60,7 @@ export type PublicationKey = Publication['key'];
 // Substack creates a "Coming soon" welcome post in every new publication.
 export const excludedPostSlugs: readonly string[] = ['coming-soon'];
 
-export function getPublication({ key }: { key: string }): Publication {
+export function getPublication({ key }: { key: PublicationKey }): Publication {
   const publication = publications.find((p) => p.key === key);
   if (!publication) {
     throw new Error(`Unknown publication "${key}"`);
@@ -64,12 +77,18 @@ export function subscribeUrl({ publication }: { publication: Publication }) {
 }
 
 export const navigation = [
-  { label: 'Front page', to: '/' },
-  { label: 'Essays', to: '/writing#essays' },
-  { label: 'Verse', to: '/writing#verse' },
-  { label: 'About', to: '/about' },
-  { label: 'Resume', to: '/resume' },
+  { label: 'Front page', to: paths.home },
+  { label: 'Writing', to: paths.writing },
+  { label: 'About', to: paths.about },
+  { label: 'Resume', to: paths.resume },
 ] as const;
+
+// A profile link written the way it reads on a business card:
+// "github.com/trogers1".
+export function displayUrl({ url }: { url: string }) {
+  const { hostname, pathname } = new URL(url);
+  return `${hostname.replace(/^www\./, '')}${pathname}`;
+}
 
 export function pageMeta({
   title,

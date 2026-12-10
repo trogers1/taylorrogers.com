@@ -1,7 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { getPublication, type PublicationKey } from '~/site';
-import { FeedError, parseSubstackFeed } from '~/writing/feed.server';
+import {
+  excerptWordTarget,
+  FeedError,
+  parseSubstackFeed,
+} from '~/writing/feed.server';
 
 // Fixtures are the real feeds of Taylor's three publications, captured
 // 2026-12-10. tests/live/feeds.live.test.ts checks the live feeds still parse,
@@ -36,7 +40,9 @@ describe('parseSubstackFeed', () => {
       'Let’s start with a bit of a thought experiment.',
     );
     expect(post.excerpt.join(' ')).not.toContain('Subscribe for free');
-    expect(post.excerpt.join(' ').split(' ').length).toBeGreaterThanOrEqual(70);
+    expect(post.excerpt.join(' ').split(' ').length).toBeGreaterThanOrEqual(
+      excerptWordTarget,
+    );
   });
 
   it('leaves out Substack’s "Coming soon" welcome post', async () => {
@@ -74,28 +80,53 @@ describe('parseSubstackFeed', () => {
     ]);
   });
 
-  describe('rejects feeds it cannot trust', () => {
+  describe('hand-built feeds', () => {
     const publication = getPublication({ key: 'performativelyhuman' });
+    // Each field is the item's whole XML element, so a case can replace one
+    // with something malformed or leave it out ('').
     const item = ({
-      link = 'https://performativelyhuman.substack.com/p/a-post',
-      pubDate = 'Sat, 31 Oct 2026 21:03:24 GMT',
+      title = '<title>A post</title>',
+      link = `<link>${publication.url}/p/a-post</link>`,
+      pubDate = '<pubDate>Sat, 31 Oct 2026 21:03:24 GMT</pubDate>',
+      content = '<content:encoded><![CDATA[<p>Hello.</p>]]></content:encoded>',
     }: {
+      title?: string;
       link?: string;
       pubDate?: string;
-    }) => `
-      <item>
-        <title>A post</title>
-        <link>${link}</link>
-        <pubDate>${pubDate}</pubDate>
-        <content:encoded><![CDATA[<p>Hello.</p>]]></content:encoded>
-      </item>`;
-    const rss = (items: string) =>
-      `<?xml version="1.0"?><rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Performatively Human</title>${items}</channel></rss>`;
+      content?: string;
+    }) => `<item>${title}${link}${pubDate}${content}</item>`;
+    const rss = ({ items }: { items: string }) =>
+      `<?xml version="1.0"?><rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>${publication.name}</title>${items}</channel></rss>`;
 
     it('accepts a well-formed item', () => {
       expect(
-        parseSubstackFeed({ xml: rss(item({})), publication }).posts,
+        parseSubstackFeed({ xml: rss({ items: item({}) }), publication }).posts,
       ).toHaveLength(1);
+    });
+
+    it('keeps words on either side of a line break apart', () => {
+      const xml = rss({
+        items: item({
+          content:
+            '<content:encoded><![CDATA[<p>The first line<br>the <em>second</em>.</p>]]></content:encoded>',
+        }),
+      });
+
+      expect(parseSubstackFeed({ xml, publication }).posts[0].excerpt).toEqual([
+        'The first line the second.',
+      ]);
+    });
+
+    it('stops the excerpt once it reaches the target length', () => {
+      const paragraph = `<p>${'word '.repeat(30)}</p>`;
+      const xml = rss({
+        items: item({
+          content: `<content:encoded><![CDATA[${paragraph.repeat(5)}]]></content:encoded>`,
+        }),
+      });
+
+      const [post] = parseSubstackFeed({ xml, publication }).posts;
+      expect(post.excerpt).toHaveLength(Math.ceil(excerptWordTarget / 30));
     });
 
     it.each([
@@ -103,9 +134,20 @@ describe('parseSubstackFeed', () => {
       ['a feed without a channel', '<rss></rss>'],
       [
         'a post linking to another site',
-        rss(item({ link: 'https://example.com/p/a-post' })),
+        rss({
+          items: item({ link: '<link>https://example.com/p/a-post</link>' }),
+        }),
       ],
-      ['a post with an unreadable date', rss(item({ pubDate: 'yesterday' }))],
+      [
+        'a post whose link is not text',
+        rss({ items: item({ link: '<link><a>x</a></link>' }) }),
+      ],
+      [
+        'a post with an unreadable date',
+        rss({ items: item({ pubDate: '<pubDate>yesterday</pubDate>' }) }),
+      ],
+      ['a post without a title', rss({ items: item({ title: '' }) })],
+      ['a post without content', rss({ items: item({ content: '' }) })],
     ])('throws a FeedError for %s', (_case, xml) => {
       expect(() => parseSubstackFeed({ xml, publication })).toThrow(FeedError);
     });

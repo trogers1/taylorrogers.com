@@ -8,10 +8,11 @@
     "prettify": "prettier --write .",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run",
-    "test:live": "npm run build && vitest run --config vitest.live.config.ts"
+    "test:live": "npm run build && vitest run --config vitest.live.config.ts",
+    "test:build": "npm run build && vitest run --config vitest.build.config.ts"
   },
   "engines": {
-    "node": ">=26"
+    "node": "26.x"
   },
   "dependencies": {
     "@react-router/express": "^8.5.4",
