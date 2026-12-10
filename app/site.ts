@@ -1,0 +1,109 @@
+// Site-wide configuration: identity, navigation and the Substack publications
+// the front page and archive are built from.
+
+export const site = {
+  name: 'Taylor Rogers',
+  location: 'Oakland, California',
+  tagline: 'Essays and verse',
+  github: 'https://github.com/trogers1',
+  linkedin: 'https://www.linkedin.com/in/taylor-r-rogers',
+  email: 'taylor.rea.rogers@gmail.com',
+} as const;
+
+export const sections = ['essays', 'verse', 'software'] as const;
+export type Section = (typeof sections)[number];
+
+type PublicationConfig = {
+  key: string;
+  name: string;
+  section: Section;
+  url: `https://${string}.substack.com`;
+};
+
+export const publications = [
+  {
+    key: 'performativelyhuman',
+    name: 'Performatively Human',
+    section: 'essays',
+    url: 'https://performativelyhuman.substack.com',
+  },
+  {
+    key: 'dogearedpoetry',
+    name: 'Dog-Eared Poetry',
+    section: 'verse',
+    url: 'https://dogearedpoetry.substack.com',
+  },
+  {
+    key: 'adevexperience',
+    name: 'A Developer Experience',
+    section: 'software',
+    url: 'https://adevexperience.substack.com',
+  },
+] as const satisfies readonly PublicationConfig[];
+
+export type Publication = (typeof publications)[number];
+export type PublicationKey = Publication['key'];
+
+// Substack creates a "Coming soon" welcome post in every new publication.
+export const excludedPostSlugs: readonly string[] = ['coming-soon'];
+
+export function getPublication({ key }: { key: string }): Publication {
+  const publication = publications.find((p) => p.key === key);
+  if (!publication) {
+    throw new Error(`Unknown publication "${key}"`);
+  }
+  return publication;
+}
+
+export function feedUrl({ publication }: { publication: Publication }) {
+  return `${publication.url}/feed`;
+}
+
+export function subscribeUrl({ publication }: { publication: Publication }) {
+  return `${publication.url}/subscribe`;
+}
+
+export const navigation = [
+  { label: 'Front page', to: '/' },
+  { label: 'Essays', to: '/writing#essays' },
+  { label: 'Verse', to: '/writing#verse' },
+  { label: 'About', to: '/about' },
+  { label: 'Resume', to: '/resume' },
+] as const;
+
+export function pageMeta({
+  title,
+  description,
+}: {
+  title: string | null;
+  description: string;
+}) {
+  return [
+    { title: title ? `${title} · ${site.name}` : site.name },
+    { name: 'description', content: description },
+  ];
+}
+
+const apMonths = [
+  'Jan.',
+  'Feb.',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'Aug.',
+  'Sept.',
+  'Oct.',
+  'Nov.',
+  'Dec.',
+] as const;
+
+// Newspaper (AP) style, in UTC so the server and browser render the same text.
+export function formatDate({ iso }: { iso: string }) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(`Invalid date "${iso}"`);
+  }
+  return `${apMonths[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
+}

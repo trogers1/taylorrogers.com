@@ -8,6 +8,8 @@ import {
 export default [
   layout('./layout.tsx', [
     index('routes/home.tsx'),
-    route('/about', 'routes/about.tsx'),
+    route('writing', 'routes/writing.tsx'),
+    route('resume', 'routes/resume.tsx'),
+    route('about', 'routes/about.tsx'),
   ]),
 ] satisfies RouteConfig;

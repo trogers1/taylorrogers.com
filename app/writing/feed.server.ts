@@ -1,0 +1,290 @@
+import { decodeHTML } from 'entities';
+import { XMLParser } from 'fast-xml-parser';
+import {
+  excludedPostSlugs,
+  feedUrl,
+  publications,
+  type Publication,
+  type PublicationKey,
+  type Section,
+} from '~/site';
+
+export type Post = {
+  publication: PublicationKey;
+  section: Section;
+  title: string;
+  subtitle: string;
+  url: string;
+  slug: string;
+  publishedAt: string;
+  excerpt: string[];
+};
+
+export type Feed = {
+  publication: PublicationKey;
+  title: string;
+  description: string;
+  posts: Post[];
+};
+
+export type Writing = {
+  feeds: Feed[];
+  posts: Post[];
+};
+
+export class FeedError extends Error {
+  constructor({
+    publication,
+    problem,
+  }: {
+    publication: Publication;
+    problem: string;
+  }) {
+    super(`${publication.name} feed (${feedUrl({ publication })}): ${problem}`);
+    this.name = 'FeedError';
+  }
+}
+
+const excerptWordTarget = 70;
+
+// Classes Substack puts on the paragraphs of its own widgets (the "Subscribe
+// now" button and the "Thanks for reading…" box), which aren't the author's prose.
+const substackWidgetClasses = ['button-wrapper', 'cta-caption'] as const;
+
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: '@_',
+  parseTagValue: false,
+  trimValues: true,
+  isArray: (name) => name === 'item',
+});
+
+function requireText({
+  value,
+  field,
+  publication,
+}: {
+  value: unknown;
+  field: string;
+  publication: Publication;
+}): string {
+  if (typeof value !== 'string') {
+    throw new FeedError({
+      publication,
+      problem: `expected ${field} to be text, got ${JSON.stringify(value)}`,
+    });
+  }
+  return decodeHTML(value);
+}
+
+// Substack subtitles are optional; an empty subtitle comes through as "".
+function optionalText({
+  value,
+  field,
+  publication,
+}: {
+  value: unknown;
+  field: string;
+  publication: Publication;
+}): string {
+  if (value === undefined || value === '') {
+    return '';
+  }
+  return requireText({ value, field, publication });
+}
+
+function htmlToText({ html }: { html: string }) {
+  return decodeHTML(html.replace(/<[^>]+>/g, ''))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// The opening paragraphs of a post, enough to run as a front-page excerpt.
+function excerptFrom({ html }: { html: string }) {
+  const paragraphs: string[] = [];
+  let words = 0;
+  for (const match of html.matchAll(/<p(\s[^>]*)?>([\s\S]*?)<\/p>/g)) {
+    const attributes = match[1] ?? '';
+    if (substackWidgetClasses.some((name) => attributes.includes(name))) {
+      continue;
+    }
+    const text = htmlToText({ html: match[2] });
+    if (text === '') {
+      continue;
+    }
+    paragraphs.push(text);
+    words += text.split(' ').length;
+    if (words >= excerptWordTarget) {
+      break;
+    }
+  }
+  return paragraphs;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parsePost({
+  item,
+  publication,
+}: {
+  item: unknown;
+  publication: Publication;
+}): Post {
+  if (!isRecord(item)) {
+    throw new FeedError({ publication, problem: 'has a malformed <item>' });
+  }
+  const url = requireText({ value: item.link, field: 'link', publication });
+  const prefix = `${publication.url}/p/`;
+  if (!url.startsWith(prefix)) {
+    throw new FeedError({
+      publication,
+      problem: `post link "${url}" is not under ${prefix}`,
+    });
+  }
+
+  const pubDate = requireText({
+    value: item.pubDate,
+    field: 'pubDate',
+    publication,
+  });
+  const publishedAt = new Date(pubDate);
+  if (Number.isNaN(publishedAt.getTime())) {
+    throw new FeedError({
+      publication,
+      problem: `post "${url}" has an invalid pubDate "${pubDate}"`,
+    });
+  }
+
+  const content = requireText({
+    value: item['content:encoded'],
+    field: 'content:encoded',
+    publication,
+  });
+
+  return {
+    publication: publication.key,
+    section: publication.section,
+    title: requireText({ value: item.title, field: 'title', publication }),
+    subtitle: optionalText({
+      value: item.description,
+      field: 'description',
+      publication,
+    }),
+    url,
+    slug: url.slice(prefix.length),
+    publishedAt: publishedAt.toISOString(),
+    excerpt: excerptFrom({ html: content }),
+  };
+}
+
+export function parseSubstackFeed({
+  xml,
+  publication,
+}: {
+  xml: string;
+  publication: Publication;
+}): Feed {
+  let document: unknown;
+  try {
+    document = parser.parse(xml, true);
+  } catch (error) {
+    throw new FeedError({
+      publication,
+      problem: `is not valid XML (${error instanceof Error ? error.message : String(error)})`,
+    });
+  }
+
+  const rss = isRecord(document) ? document.rss : undefined;
+  const channel = isRecord(rss) ? rss.channel : undefined;
+  if (!isRecord(channel)) {
+    throw new FeedError({ publication, problem: 'has no <rss><channel>' });
+  }
+  const items: unknown = channel.item ?? [];
+  if (!Array.isArray(items)) {
+    throw new FeedError({ publication, problem: 'has malformed <item>s' });
+  }
+
+  const posts = items
+    .map((item: unknown) => parsePost({ item, publication }))
+    .filter((post) => !excludedPostSlugs.includes(post.slug))
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+
+  return {
+    publication: publication.key,
+    title: requireText({
+      value: channel.title,
+      field: 'channel title',
+      publication,
+    }),
+    description: optionalText({
+      value: channel.description,
+      field: 'channel description',
+      publication,
+    }),
+    posts,
+  };
+}
+
+async function fetchFeed({
+  publication,
+}: {
+  publication: Publication;
+}): Promise<Feed> {
+  const url = feedUrl({ publication });
+  const response = await fetch(url, {
+    headers: { accept: 'application/rss+xml, application/xml' },
+  });
+  if (!response.ok) {
+    throw new FeedError({
+      publication,
+      problem: `responded ${response.status} ${response.statusText}`,
+    });
+  }
+  return parseSubstackFeed({ xml: await response.text(), publication });
+}
+
+// Every configured publication's posts, newest first.
+export async function loadWriting(): Promise<Writing> {
+  const feeds = await Promise.all(
+    publications.map((publication) => fetchFeed({ publication })),
+  );
+  return {
+    feeds,
+    posts: feeds
+      .flatMap((feed) => feed.posts)
+      .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)),
+  };
+}
+
+export function findFeed({
+  writing,
+  publication,
+}: {
+  writing: Writing;
+  publication: PublicationKey;
+}): Feed {
+  const feed = writing.feeds.find((f) => f.publication === publication);
+  if (!feed) {
+    throw new Error(`No feed loaded for publication "${publication}"`);
+  }
+  return feed;
+}
+
+export function postsInSection({
+  writing,
+  section,
+}: {
+  writing: Writing;
+  section: Section;
+}): Post[] {
+  return writing.posts.filter((post) => post.section === section);
+}
+
+// Cache pages built from the feeds at the CDN for an hour, so a new post
+// appears within the hour without a rebuild.
+export const writingCacheHeaders = {
+  'Cache-Control':
+    'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
+};
