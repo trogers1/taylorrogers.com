@@ -120,7 +120,12 @@ function optionalText({
 
 function htmlToText({ html }: { html: string }) {
   // A line break separates words (verse uses them); other tags are inline.
-  const text = html.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '');
+  // Footnote markers are dropped: the excerpt doesn't carry the footnotes, and
+  // as plain text a marker runs into the word before it ("1990s1").
+  const text = html
+    .replace(/<a\s[^>]*class="footnote-anchor"[^>]*>[\s\S]*?<\/a>/gi, '')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]+>/g, '');
   return decodeHTML(text).replace(/\s+/g, ' ').trim();
 }
 

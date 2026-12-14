@@ -89,10 +89,9 @@ export default function FrontPage({ loaderData }: Route.ComponentProps) {
             {lead.excerpt.length > 0 && (
               <div className="mt-4 text-[1.0625rem] leading-relaxed text-ink-soft sm:columns-2 sm:gap-6 sm:[column-rule:1px_solid_var(--color-rule)]">
                 {lead.excerpt.map((paragraph, index) => (
-                  <p
-                    key={`${index}-${paragraph}`}
-                    className="mb-3 break-inside-avoid-column"
-                  >
+                  // Paragraphs may break across the columns; kept whole, a
+                  // long one jumps to the next column and leaves a gap.
+                  <p key={`${index}-${paragraph}`} className="mb-3">
                     {paragraph}
                   </p>
                 ))}

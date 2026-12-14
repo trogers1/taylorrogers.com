@@ -117,6 +117,19 @@ describe('parseSubstackFeed', () => {
       ]);
     });
 
+    it('leaves footnote markers out of the excerpt', () => {
+      const xml = rss({
+        items: item({
+          content:
+            '<content:encoded><![CDATA[<p>Since the 1990s<a class="footnote-anchor" data-component-name="FootnoteAnchorToDOM" id="footnote-anchor-1" href="#footnote-1" target="_self">1</a>, at least.</p>]]></content:encoded>',
+        }),
+      });
+
+      expect(parseSubstackFeed({ xml, publication }).posts[0].excerpt).toEqual([
+        'Since the 1990s, at least.',
+      ]);
+    });
+
     it('stops the excerpt once it reaches the target length', () => {
       const paragraph = `<p>${'word '.repeat(30)}</p>`;
       const xml = rss({
